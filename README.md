@@ -1,12 +1,18 @@
 # DeepSeek Vision Bridge
 
+> **⚠ 适用范围（Scope）**：本项目是 **DeepSeek Harness（DSH）** 的插件方案。
+>
+> - `plugins/` 中的插件**只能在 DSH 中运行**：依赖 DSH 的 `llm` / `tools` / `attachments` 服务与 `cordis.patch.yml` 注册机制。不适用于其他 Agent 框架，也不适用于 DeepSeek 官方 API 直连场景。
+> - `standalone/vision-bridge.mjs` 是通用独立脚本，不依赖 DSH，可配合任何 OpenAI 兼容视觉端点使用（也可单独拿走）。
+> - 所谓"给 DeepSeek 加读图能力"，是指在 **DSH 环境内**让纯文本主模型通过视觉模型桥接获得读图能力；DeepSeek 模型本身并未被修改。
+
 给纯文本大模型（如 DeepSeek）加一双"眼睛"：本地图片 → 视觉模型（Kimi K2.6）识别 → 文字回填给主模型。
 
-**English**: This project gives text-only LLMs (e.g. DeepSeek) vision capability by bridging local images to a vision model (Kimi K2.6) through an OpenAI-compatible API. It ships two ways to use it: a [DSH](https://github.com/cordiverse/dsh) plugin (a manual `read_image_with_kimi` tool plus an automatic in-chat image recognition plugin) and a standalone Node.js script that works with any OpenAI-compatible vision endpoint.
+**English**: This project is a plugin solution for the **DeepSeek Harness (DSH)** agent framework. It gives text-only LLMs (e.g. DeepSeek) vision capability *inside DSH* by bridging local images to a vision model (Kimi K2.6) through an OpenAI-compatible API. The `plugins/` directory is DSH-only (depends on DSH's `llm`/`tools`/`attachments` services and the `cordis.patch.yml` registration mechanism); the `standalone/vision-bridge.mjs` script is generic and works with any OpenAI-compatible vision endpoint.
 
 ## 这是什么
 
-DeepSeek 系列模型（如 deepseek-v4-flash）是纯文本模型，不接收图片输入。本项目提供两种方式让 DeepSeek 获得"读图"能力：
+DeepSeek 系列模型（如 deepseek-v4-flash）是纯文本模型，不接收图片输入。在 DSH 环境内，本项目提供两种方式让 DeepSeek 获得"读图"能力：
 
 1. **DSH 插件**（`plugins/`）：在 DSH agent 中注册 `read_image_with_kimi` 工具；配合 `auto-vision` 插件后，用户在聊天里直接粘贴/上传图片，主模型请求发出前图片会被自动改写为识别文字——DeepSeek 主模型"看到"的是文字，聊天记录里图片照常显示。
 2. **独立脚本**（`standalone/vision-bridge.mjs`）：不依赖 DSH，任何 OpenAI 兼容的视觉模型端点都能用，一行命令把图片变成文字。
