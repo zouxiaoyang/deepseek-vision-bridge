@@ -32,16 +32,51 @@ DeepSeek 系列模型（如 deepseek-v4-flash）是纯文本模型，不接收�
 
 ```
 .
+├── install.sh            # 一键安装（DSH 插件，自动注册，幂等）
+├── uninstall.sh          # 一键卸载
 ├── plugins/
 │   ├── vision-tools.ts   # read_image_with_kimi 工具（DSH）
 │   └── auto-vision.ts    # 聊天图片自动识别注入（DSH，可选）
 ├── examples/
-│   └── cordis.patch.yml  # DSH 注册片段示例
+│   └── cordis.patch.yml  # 手动注册示例（用 install.sh 则无需手动改）
 ├── standalone/
 │   └── vision-bridge.mjs # 独立脚本（任意 OpenAI 兼容端点）
 ├── README.md
 └── LICENSE
 ```
+
+## 一键安装（DSH 用户）
+
+```bash
+# 方式一：直接从 GitHub 安装（无需 clone，一条命令）
+curl -fsSL https://raw.githubusercontent.com/zouxiaoyang/deepseek-vision-bridge/main/install.sh | bash
+
+# 方式二：clone 后本地安装（可先审阅代码）
+git clone https://github.com/zouxiaoyang/deepseek-vision-bridge.git
+cd deepseek-vision-bridge
+./install.sh
+```
+
+脚本自动完成：
+
+1. 把 `plugins/` 两个插件复制到 `~/.dsh/profiles/web/plugins/`
+2. 把注册条目**幂等**合并进 `cordis.patch.yml`（重复执行不会重复注册，已有其他插件不受影响）
+3. 检查视觉模型密钥与模型声明，缺失时给出提示
+4. 提示重启 DSH 的命令
+
+自定义视觉模型（默认 `opencode-go` / `kimi-k2.6`，与你的路由不同时）：
+
+```bash
+./install.sh --vision-provider <provider> --vision-model <model>
+```
+
+卸载：
+
+```bash
+cd deepseek-vision-bridge && ./uninstall.sh
+```
+
+> 安全提示：`curl | bash` 方式会直接执行远程脚本，介意的话请先用方式二 clone 审阅再安装。
 
 ## 快速开始
 
