@@ -45,7 +45,7 @@ done
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo /tmp)"
 REMOTE_BASE="https://raw.githubusercontent.com/zouxiaoyang/deepseek-vision-bridge/main"
 if [ ! -f "$SRC_DIR/plugins/vision-tools.ts" ]; then
-  SRC_DIR="$(mktemp -d)"
+  SRC_DIR="$(mktemp -d /tmp/dsvb-install.XXXXXX 2>/dev/null || mktemp -d)"
   trap 'rm -rf "$SRC_DIR"' EXIT
   echo "→ 未找到本地 plugins/，从 GitHub 下载插件文件 ..."
   mkdir -p "$SRC_DIR/plugins"
