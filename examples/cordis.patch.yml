@@ -1,0 +1,11 @@
+# 示例：把插件注册进 DSH 的 cordis.patch.yml
+# 用法：将下面片段合并进 ~/.dsh/profiles/web/cordis.patch.yml，
+# 并把 name 路径改成你仓库的实际位置，然后重启 DSH。
+#
+# 注意：插件必须用 CJS 风格（内部包在 apply() 内延迟 require），
+# 详见各插件文件头部的注释。
+- insert:
+    - id: vision-tools
+      name: '/absolute/path/to/deepseek-vision-bridge/plugins/vision-tools.ts'
+    - id: auto-vision
+      name: '/absolute/path/to/deepseek-vision-bridge/plugins/auto-vision.ts'

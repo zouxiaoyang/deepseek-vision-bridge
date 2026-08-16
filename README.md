@@ -1,0 +1,97 @@
+# DeepSeek Vision Bridge
+
+给纯文本大模型（如 DeepSeek）加一双"眼睛"：本地图片 → 视觉模型（Kimi K2.6）识别 → 文字回填给主模型。
+
+**English**: This project gives text-only LLMs (e.g. DeepSeek) vision capability by bridging local images to a vision model (Kimi K2.6) through an OpenAI-compatible API. It ships two ways to use it: a [DSH](https://github.com/cordiverse/dsh) plugin (a manual `read_image_with_kimi` tool plus an automatic in-chat image recognition plugin) and a standalone Node.js script that works with any OpenAI-compatible vision endpoint.
+
+## 这是什么
+
+DeepSeek 系列模型（如 deepseek-v4-flash）是纯文本模型，不接收图片输入。本项目提供两种方式让 DeepSeek 获得"读图"能力：
+
+1. **DSH 插件**（`plugins/`）：在 DSH agent 中注册 `read_image_with_kimi` 工具；配合 `auto-vision` 插件后，用户在聊天里直接粘贴/上传图片，主模型请求发出前图片会被自动改写为识别文字——DeepSeek 主模型"看到"的是文字，聊天记录里图片照常显示。
+2. **独立脚本**（`standalone/vision-bridge.mjs`）：不依赖 DSH，任何 OpenAI 兼容的视觉模型端点都能用，一行命令把图片变成文字。
+
+## 工作原理
+
+```
+用户图片
+   │  sips 预处理（macOS）：最长边缩到 1200px + 转 JPEG q90
+   ▼
+视觉模型（kimi-k2.6，OpenAI 兼容端点）
+   │  输出：图片中的全部文字 / 内容描述
+   ▼
+纯文本主模型（deepseek-v4-flash）
+   │  把识别文字当普通文本继续推理
+   ▼
+最终回答
+```
+
+**为什么需要预处理**：实测 2MB+ 带 EXIF 的扫描件会让视觉模型空返回，PNG 还容易超字节限制；缩放 + 转 JPEG 后识别稳定。
+
+## 目录结构
+
+```
+.
+├── plugins/
+│   ├── vision-tools.ts   # read_image_with_kimi 工具（DSH）
+│   └── auto-vision.ts    # 聊天图片自动识别注入（DSH，可选）
+├── examples/
+│   └── cordis.patch.yml  # DSH 注册片段示例
+├── standalone/
+│   └── vision-bridge.mjs # 独立脚本（任意 OpenAI 兼容端点）
+├── README.md
+└── LICENSE
+```
+
+## 快速开始
+
+### 方案 A：DSH 插件（推荐，含自动识别）
+
+1. 把 `plugins/` 下两个文件放进你的 DSH 插件目录（如 `~/.dsh/profiles/web/plugins/`）；
+2. 参照 `examples/cordis.patch.yml` 把插件注册进 `cordis.patch.yml`；
+3. 配置视觉模型 API key（环境变量 `OPENCODE_GO_API_KEY`，或把插件里的 `VISION` 常量改成你自己的 provider/model）；
+4. 重启 DSH。
+
+效果：
+
+- **工具方式**：agent 需要看图时调用 `read_image_with_kimi <图片绝对路径>`；
+- **自动方式**：聊天里直接发图，主模型自动"看到"图片内容（无需显式调用工具）。
+
+### 方案 B：独立脚本
+
+```bash
+VISION_API_KEY=sk-xxx node standalone/vision-bridge.mjs 照片.jpg "这张图里有什么？"
+```
+
+输出图片中的文字/内容描述。可选环境变量：
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `VISION_API_KEY` | 必填 | 视觉模型端点密钥 |
+| `VISION_BASE_URL` | `https://opencode.ai/zen/go/v1` | OpenAI 兼容端点 |
+| `VISION_MODEL` | `kimi-k2.6` | 视觉模型 ID |
+
+## 配置
+
+DSH 插件中主模型路由和视觉模型都在插件代码顶部以常量标注（`MAIN` / `VISION`），按你的端点修改即可：
+
+- `plugins/auto-vision.ts`：`MAIN` = 主模型路由（默认 `opencode-go` / `deepseek-v4-flash`），`VISION` = 视觉模型（默认 `opencode-go` / `kimi-k2.6`）；
+- `plugins/vision-tools.ts`：`VISION` 同上。
+
+## 已知问题与技巧
+
+- **空返回**：kimi-k2.6 偶发空返回（实测约半数概率），重试或换更简单的提示词即可（`auto-vision` 内置 2 次自动重试）。
+- **避免强格式指令**：让视觉模型"逐字列出全部文字"比让它输出制表符分隔的结构化行更稳（对强格式指令它容易空返回）。
+- **大图必须预处理**：走 sips 缩放 + 转 JPEG，否则空返回。
+- **平台**：预处理依赖 macOS `sips`；其他平台可自行替换为 sharp / ImageMagick（`standalone` 在无 sips 时会直接发原图）。
+- **安全**：所有密钥只从环境变量读取，本仓库不含任何凭据。
+
+## 真实使用场景
+
+- 护照/证件信息提取（MRZ 两行逐字符识别 + 交叉校验）
+- 截图文字转写、表格识别
+- 聊天中直接发图让 DeepSeek 回答图片问题
+
+## License
+
+MIT
